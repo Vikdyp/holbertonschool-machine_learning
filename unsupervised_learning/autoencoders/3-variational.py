@@ -3,17 +3,18 @@
 import tensorflow.keras as keras
 
 
-class Sampling(keras.layers.Layer):
-    """Sample a diagonal Gaussian and penalize divergence from the prior."""
+def sample(inputs):
+    """Draw a latent vector using the Gaussian reparameterization trick."""
+    mean, log_var = inputs
+    backend = keras.backend
+    noise = backend.random_normal(backend.shape(mean))
+    return mean + backend.exp(0.5 * log_var) * noise
 
-    def call(self, inputs):
-        """Reparameterize a latent sample and add the mean batch KL loss."""
-        mean, log_var = inputs
-        backend = keras.backend
-        divergence = backend.square(mean) + backend.exp(log_var) - 1 - log_var
-        self.add_loss(0.5 * backend.mean(backend.sum(divergence, axis=-1)))
-        noise = backend.random_normal(backend.shape(mean))
-        return mean + backend.exp(0.5 * log_var) * noise
+
+def variance_penalty(log_var):
+    """Return the variance contribution to KL divergence from N(0, I)."""
+    backend = keras.backend
+    return 0.5 * backend.sum(backend.exp(log_var) - 1 - log_var)
 
 
 def autoencoder(input_dims, hidden_layers, latent_dims):
@@ -22,9 +23,13 @@ def autoencoder(input_dims, hidden_layers, latent_dims):
     x = inputs
     for units in hidden_layers:
         x = keras.layers.Dense(units, activation='relu')(x)
-    mean = keras.layers.Dense(latent_dims)(x)
-    log_var = keras.layers.Dense(latent_dims)(x)
-    code = Sampling()([mean, log_var])
+    # Keras divides both parts of the KL penalty by the batch size.
+    mean_penalty = keras.regularizers.l2(0.5)
+    mean = keras.layers.Dense(
+        latent_dims, activity_regularizer=mean_penalty)(x)
+    log_var = keras.layers.Dense(
+        latent_dims, activity_regularizer=variance_penalty)(x)
+    code = keras.layers.Lambda(sample)([mean, log_var])
     encoder = keras.Model(inputs, [code, mean, log_var])
 
     latent = keras.Input(shape=(latent_dims,))
