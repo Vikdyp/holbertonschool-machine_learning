@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Decision tree building blocks: Node, Leaf, and Decision_Tree.
-
-Task 1: count the number of nodes or leaves in a decision tree.
-"""
+"""Count all nodes or just the leaves of a binary decision tree."""
 
 import numpy as np
 

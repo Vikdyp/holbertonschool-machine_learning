@@ -75,8 +75,9 @@ class Isolation_Random_Tree:
 
     def get_leaf_child(self, node, sub_population):
         """Create a leaf child storing its depth as value."""
-        leaf_child = Leaf(node.depth + 1)
-        leaf_child.depth = node.depth + 1
+        depth = 0 if node is None else node.depth + 1
+        leaf_child = Leaf(depth, depth=depth)
+        leaf_child.is_root = node is None
         leaf_child.sub_population = sub_population
         return leaf_child
 
@@ -88,12 +89,12 @@ class Isolation_Random_Tree:
         return node_child
 
     def is_leaf(self, node, sub_population):
-        """Return True if a child should be a leaf."""
-        if np.sum(sub_population) <= self.min_pop:
+        """Stop when no split can separate the remaining individuals."""
+        depth = 0 if node is None else node.depth + 1
+        if depth >= self.max_depth or sub_population.sum() <= self.min_pop:
             return True
-        if node.depth + 1 >= self.max_depth:
-            return True
-        return False
+        samples = self.explanatory[sub_population]
+        return np.all(samples == samples[0])
 
     def fit_node(self, node):
         """Recursively fit a node and its children."""
@@ -128,12 +129,14 @@ class Isolation_Random_Tree:
         """Fit the isolation random tree on explanatory data."""
         self.split_criterion = self.random_split_criterion
         self.explanatory = explanatory
-        self.root.sub_population = np.ones(
-            explanatory.shape[0],
-            dtype="bool"
-        )
-
-        self.fit_node(self.root)
+        population = np.ones(explanatory.shape[0], dtype=bool)
+        if self.is_leaf(None, population):
+            self.root = self.get_leaf_child(None, population)
+        else:
+            if self.root.is_leaf:
+                self.root = Node(is_root=True)
+            self.root.sub_population = population
+            self.fit_node(self.root)
         self.update_predict()
 
         if verbose == 1:

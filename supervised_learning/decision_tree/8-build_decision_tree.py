@@ -94,6 +94,7 @@ class Node:
     def update_indicator(self):
         """Update the indicator function for the current node."""
         def is_large_enough(x):
+            """Select rows strictly above every lower bound."""
             lower_checks = [
                 np.greater(x[:, key], self.lower[key])
                 for key in self.lower.keys()
@@ -101,6 +102,7 @@ class Node:
             return np.all(np.array(lower_checks), axis=0)
 
         def is_small_enough(x):
+            """Select rows at or below every upper bound."""
             upper_checks = [
                 np.less_equal(x[:, key], self.upper[key])
                 for key in self.upper.keys()
@@ -147,7 +149,9 @@ class Leaf(Node):
 
     def update_bounds_below(self):
         """Stop bounds propagation at the leaf."""
-        pass
+        if self.is_root:
+            self.lower = {0: -np.inf}
+            self.upper = {0: np.inf}
 
     def pred(self, x):
         """Return the prediction value stored in this leaf."""
@@ -237,6 +241,8 @@ class Decision_Tree:
     def Gini_split_criterion_one_feature(self, node, feature):
         """Return best threshold and Gini score for one feature."""
         thresholds = self.possible_thresholds(node, feature)
+        if not thresholds.size:
+            return np.nan, np.inf
         target = self.target[node.sub_population]
         values = self.explanatory[:, feature][node.sub_population]
         classes = np.unique(target)
@@ -284,8 +290,8 @@ class Decision_Tree:
             return_counts=True
         )
         value = values[np.argmax(counts)]
-        leaf_child = Leaf(value)
-        leaf_child.depth = node.depth + 1
+        leaf_child = Leaf(value, depth=0 if node is None else node.depth + 1)
+        leaf_child.is_root = node is None
         leaf_child.sub_population = sub_population
         return leaf_child
 
@@ -297,15 +303,15 @@ class Decision_Tree:
         return node_child
 
     def is_leaf(self, node, sub_population):
-        """Return True if a child should be a leaf."""
+        """Check stopping conditions, with no parent at the root."""
+        depth = 0 if node is None else node.depth + 1
         targets = self.target[sub_population]
-        if targets.size < self.min_pop:
-            return True
-        if node.depth + 1 >= self.max_depth:
+        if targets.size < self.min_pop or depth >= self.max_depth:
             return True
         if np.unique(targets).size == 1:
             return True
-        return False
+        samples = self.explanatory[sub_population]
+        return np.all(samples == samples[0])
 
     def fit_node(self, node):
         """Recursively fit a node and its children."""
@@ -342,13 +348,18 @@ class Decision_Tree:
         """Fit the decision tree on explanatory data and targets."""
         if self.split_criterion == "random":
             self.split_criterion = self.random_split_criterion
-        else:
+        elif isinstance(self.split_criterion, str):
             self.split_criterion = self.Gini_split_criterion
         self.explanatory = explanatory
         self.target = target
-        self.root.sub_population = np.ones_like(self.target, dtype="bool")
-
-        self.fit_node(self.root)
+        population = np.ones_like(self.target, dtype=bool)
+        if self.is_leaf(None, population):
+            self.root = self.get_leaf_child(None, population)
+        else:
+            if self.root.is_leaf:
+                self.root = Node(is_root=True)
+            self.root.sub_population = population
+            self.fit_node(self.root)
         self.update_predict()
 
         if verbose == 1:

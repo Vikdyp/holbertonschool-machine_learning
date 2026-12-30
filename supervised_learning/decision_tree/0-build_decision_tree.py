@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-Decision tree building blocks: Node, Leaf, and Decision_Tree.
-
-Task 0: implement Node.max_depth_below to compute the maximum depth
-among all nodes/leaves in the subtree rooted at this node.
-"""
+"""Compute the maximum depth of a binary decision tree."""
 
 import numpy as np
 

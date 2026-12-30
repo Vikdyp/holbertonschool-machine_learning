@@ -80,6 +80,7 @@ class Node:
     def update_indicator(self):
         """Update the indicator function for the current node."""
         def is_large_enough(x):
+            """Select rows strictly above every lower bound."""
             lower_checks = [
                 np.greater(x[:, key], self.lower[key])
                 for key in self.lower.keys()
@@ -87,6 +88,7 @@ class Node:
             return np.all(np.array(lower_checks), axis=0)
 
         def is_small_enough(x):
+            """Select rows at or below every upper bound."""
             upper_checks = [
                 np.less_equal(x[:, key], self.upper[key])
                 for key in self.upper.keys()
