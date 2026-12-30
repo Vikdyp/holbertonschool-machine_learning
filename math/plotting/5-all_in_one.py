@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""module that provide the all_in_one function"""
+"""Combine the five preceding plots in one figure."""
 import numpy as np
 import matplotlib.pyplot as plt
 
 
 def all_in_one():
-    """function that print all the graph in one"""
+    """Draw four half-width panels and a full-width grade histogram."""
     y0 = np.arange(0, 11) ** 3
 
     mean = [69, 0]
@@ -30,7 +30,6 @@ def all_in_one():
     student_grades = np.random.normal(68, 15, 50)
 
     fig = plt.figure()
-    plt.suptitle("All in One")
 
     # grille 3x2, dernier subplot sur 2 colonnes
     ax1 = plt.subplot2grid((3, 2), (0, 0))
@@ -44,8 +43,8 @@ def all_in_one():
     ax1.set_xlim(0, 10)
 
     # 1 - scatter
-    ax2.scatter(x1, y1, color='magenta')
-    ax2.set_title("Men's Height vs Weigh", fontsize='x-small')
+    ax2.scatter(x1, y1, color='m', s=10)
+    ax2.set_title("Men's Height vs Weight", fontsize='x-small')
     ax2.set_xlabel('Height (in)', fontsize='x-small')
     ax2.set_ylabel('Weight (lbs)', fontsize='x-small')
 
@@ -68,7 +67,10 @@ def all_in_one():
     ax4.legend(['C-14', 'Ra-226'], fontsize='x-small')
 
     # 4 - histogram
-    ax5.hist(student_grades, bins=10, edgecolor='black')
+    grade_edges = range(0, 101, 10)
+    ax5.hist(student_grades, bins=grade_edges, edgecolor='black')
+    ax5.set_xticks(grade_edges)
+    ax5.set_yticks(range(0, 31, 10))
     ax5.set_title('Project A', fontsize='x-small')
     ax5.set_xlabel('Grades', fontsize='x-small')
     ax5.set_ylabel('Number of Students', fontsize='x-small')
@@ -76,4 +78,5 @@ def all_in_one():
     ax5.set_ylim(0, 30)
 
     fig.tight_layout()
+    fig.suptitle("All in One")
     plt.show()
